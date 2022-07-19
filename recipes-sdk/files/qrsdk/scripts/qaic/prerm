@@ -1,0 +1,26 @@
+#!/bin/bash
+
+#remove qaic kernel module
+if [[ $(lsmod |grep qaic) ]]; then
+        rmmod qaic
+fi
+
+
+#pre remove for runtime
+`systemctl stop qmonitor-proxy >& /dev/null` || true
+pid_grpc=`ps -o pid= -C qaic-monitor-grpc-server`
+if [ $? -eq 0 ]; then
+  # User is not running recommended setup so should stop the
+  # grpc server manually
+  echo "Please stop qaic-monitor-grpc-server PID "$pid_grpc
+  exit 1
+fi
+
+`systemctl | grep qaic-monitor-grpc-server >& /dev/null`
+if [ $? -eq 0 ]; then
+  `systemctl reset-failed qmonitor-proxy.service >& /dev/null`
+  `systemctl | grep qaic-monitor-grpc-server >& /dev/null`
+  if [ $? -eq 0 ]; then
+    echo "warning: failed to stop qaic-monitor-grpc-server.. continue with uninstall"
+  fi
+fi
