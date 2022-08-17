@@ -76,21 +76,43 @@ python do_install () {
     sysrootdir = d.getVar('RECIPE_SYSROOT')
     componentdir = d.getVar('COMPONENTS_DIR')
     imagedir = d.getVar('D')
+    qrsdkdir = d.getVar('WORKDIR') + "/qrsdk"
     configfile = d.getVar('WORKDIR') + "/config.json"
     pickup_files(configfile, sysrootdir, imagedir)
+
+    # copy qrsdk files, likes example and (un)install.sh
+    copy_cmd = "cp -r %s/* %s/" %(qrsdkdir,imagedir)
+    subprocess.call(copy_cmd,shell=True)
+
 }
+
+SSTATETASKS += "do_generate_product_sdk "
+COPY_KERNEL_BUILD_DIR = "${WORKDIR}/sdk_output"
+SDK_DIR = "${TOPDIR}/sdk_output"
+
+do_generate_product_sdk[sstate-inputdirs] = "${COPY_KERNEL_BUILD_DIR}"
+do_generate_product_sdk[sstate-outputdirs] = "${SDK_DIR}"
+do_generate_product_sdk[dirs] = "${COPY_KERNEL_BUILD_DIR} ${SDK_DIR}"
+do_generate_product_sdk[cleandirs] = "${COPY_KERNEL_BUILD_DIR} ${SDK_DIR}"
+do_generate_product_sdk[stamp-extra-info] = "${MACHINE_ARCH}"
 
 # Add a task to generate product sdk
 fakeroot do_generate_product_sdk () {
-    cp -r ${WORKDIR}/qrsdk/* ${D}/
-    if [ -s "${DEPLOY_DIR_IMAGE}/product_sdk.tar.gz" ];then
-        rm -rf ${DEPLOY_DIR_IMAGE}/product_sdk.tar.gz
+    # cp -r ${WORKDIR}/qrsdk/* ${D}/
+    if [ -s "${COPY_KERNEL_BUILD_DIR}/product_sdk.tar.gz" ];then
+        rm -rf ${COPY_KERNEL_BUILD_DIR}/product_sdk.tar.gz
     fi
     cd ${D}
-    tar -zcf ${DEPLOY_DIR_IMAGE}/product_sdk.tar.gz ./*
+    tar -zcf ${COPY_KERNEL_BUILD_DIR}/product_sdk.tar.gz ./*
     cd -
 }
-addtask do_generate_product_sdk after do_install before do_package
+
+python do_generate_product_sdk_setscene() {
+    sstate_setscene(d)
+}
+
+addtask do_generate_product_sdk_setscene
+addtask do_generate_product_sdk after do_package before do_packagedata
 
 # add a task to remove multilib in image, will not impact tarbell
 remove_multilib () {
