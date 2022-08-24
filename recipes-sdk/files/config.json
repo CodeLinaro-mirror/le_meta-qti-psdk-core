@@ -1,0 +1,213 @@
+{
+    "version": "0.1",
+    "function_sdks": [
+        {
+            "name": "QAIC platform SDK",
+            "version": "1.6.121",
+            "path": "qaic_sdk",
+            "download": {
+                "downloadable": true,
+                "suite_id": 12426,
+                "release_id": 64944
+            },
+            "pickup_files": [
+                {
+                    "to": "sysroot/lib/modules/4.19.125-perf/qaic/kernel/drivers/misc/qaic/qaic.ko",
+                    "from": [
+                        "qaic-platform-sdk-1.6.121/aarch64/ubuntu/deb-perf/qaic-kmd_1.6.121_arm64/lib/modules/4.19.125-perf/qaic/kernel/drivers/misc/qaic/qaic.ko"
+                    ],
+                    "tag": "drivers"
+                },
+                {
+                    "to": "sysroot/opt/qti-aic/dev/inc/",
+                    "from": [
+                        "qaic-platform-sdk-1.6.121/aarch64/ubuntu/deb/qaic-rt_1.6.121_arm64/opt/qti-aic/dev/inc/*"
+                    ],
+                    "tag": "runtime"
+                },
+                {
+                    "to": "sysroot/opt/qti-aic/dev/lib/aarch64/",
+                    "from": [
+                        "qaic-platform-sdk-1.6.121/aarch64/ubuntu/deb/qaic-rt_1.6.121_arm64/opt/qti-aic/dev/lib/aarch64/*"
+                    ],
+                    "tag": "runtime"
+                },
+                {
+                    "to": "sysroot/opt/qti-aic/exec/",
+                    "from": [
+                        "qaic-platform-sdk-1.6.121/aarch64/ubuntu/deb/qaic-rt_1.6.121_arm64/opt/qti-aic/exec/*"
+                    ],
+                    "tag": "runtime"
+                },
+                {
+                    "to": "sysroot/opt/qti-aic/tools/",
+                    "from": [
+                        "qaic-platform-sdk-1.6.121/aarch64/ubuntu/deb/qaic-rt_1.6.121_arm64/opt/qti-aic/tools/qaic-util"
+                    ],
+                    "tag": "tools"
+                },
+                {
+                    "to": "sysroot/opt/qti-aic/config/",
+                    "from": [
+                        "qaic-platform-sdk-1.6.121/aarch64/ubuntu/deb/qaic-rt_1.6.121_arm64/opt/qti-aic/config/*"
+                    ],
+                    "tag": "runtime"
+                },
+                {
+                    "to": "sysroot/opt/qti-aic/test-data/aic100/v2/4nsp/4nsp-quant-resnet50/",
+                    "from": [
+                        "qaic-platform-sdk-1.6.121/aarch64/ubuntu/deb/qaic-rt_1.6.121_arm64/opt/qti-aic/test-data/aic100/v2/4nsp/4nsp-quant-resnet50/*"
+                    ],
+                    "tag": "test data"
+                },
+                {
+                    "to": "sysroot/opt/qti-aic/examples/apps/qaic-runner/",
+                    "from": [
+                        "qaic-platform-sdk-1.6.121/aarch64/ubuntu/deb/qaic-rt_1.6.121_arm64/opt/qti-aic/examples/apps/qaic-runner/*"
+                    ],
+                    "tag": "examples"
+                },
+                {
+                    "to": "examples/qaic/qaic-runner/",
+                    "from": [
+                        "qaic-platform-sdk-1.6.121/aarch64/ubuntu/deb/qaic-rt_1.6.121_arm64/opt/qti-aic/examples/apps/qaic-runner/QAicRunner.cpp",
+                        "qaic-platform-sdk-1.6.121/aarch64/ubuntu/deb/qaic-rt_1.6.121_arm64/opt/qti-aic/examples/apps/qaic-runner/QAicRunner.h",
+                        "qaic-platform-sdk-1.6.121/aarch64/ubuntu/deb/qaic-rt_1.6.121_arm64/opt/qti-aic/examples/apps/qaic-runner/QAicRunnerMain.cpp"
+                    ],
+                    "tag": "examples"
+                },
+                {
+                    "to": "sysroot/",
+                    "from": [
+                        "qaic-platform-sdk-1.6.121/aarch64/ubuntu/deb/qaic-fw_1.6.121/*"
+                    ],
+                    "tag": "firmware"
+                }
+            ]
+        },
+        {
+            "name": "SNPE SDK",
+            "version": "1.60.0.3313",
+            "path": "snpe_sdk",
+            "download": {
+                "downloadable": true,
+                "suite_id": 201,
+                "release_id": 48401
+            },
+            "pickup_files": [
+                {
+                    "to": "sysroot/usr/lib/",
+                    "from": [
+                        "snpe-1.60.0.3313/lib/aarch64-oe-linux-gcc9.3/*"
+                    ]
+                },
+                {
+                    "to": "sysroot/usr/lib/rfsa/adsp/",
+                    "from": [
+                        "snpe-1.60.0.3313/lib/dsp/*"
+                    ]
+                },
+                {
+                    "to": "sysroot/usr/include/",
+                    "from": [
+                        "snpe-1.60.0.3313/include/zdl/*"
+                    ]
+                },
+                {
+                    "to": "sysroot/usr/bin/",
+                    "from": [
+                        "snpe-1.60.0.3313/bin/aarch64-oe-linux-gcc9.3/*"
+                    ]
+                },
+                {
+                    "to": "examples/snpe/SampleCode/src/",
+                    "from": [
+                        "snpe-1.60.0.3313/examples/NativeCpp/SampleCode/jni/*"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "QIM SDK",
+            "version": "",
+            "path": "qim_sdk",
+            "download": {
+                "downloadable": false,
+                "suite_id": 0,
+                "release_id": 0
+            },
+            "pickup_files": [
+                {
+                    "to": "sysroot/usr/lib/aarch64-linux-gnu/gstreamer-1.0/",
+                    "from": [
+                        "gstreamer1.0-plugins-qtivdec/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstqtivdec.so"
+                    ],
+                    "tag": "24 video decode"
+                },
+                {
+                    "to": "sysroot/usr/lib/aarch64-linux-gnu/gstreamer-1.0/",
+                    "from": [
+                        "gstreamer1.0-plugins-qti-oss-vtransform/usr/lib/aarch64-linux-gnu/gstreamer-1.0/libgstqtivtransform.so"
+                    ],
+                    "tag": "24 video decode"
+                },
+                {
+                    "to": "sysroot/",
+                    "from": [
+                        "gstreamer1.0-plugins-qti-oss-mlvconverter/*"
+                    ],
+                    "tag": "24 stream aic"
+                },
+                {
+                    "to": "sysroot/",
+                    "from": [
+                        "gstreamer1.0-plugins-qti-oss-mlvdetection/*"
+                    ],
+                    "tag": "24 stream aic"
+                },
+                {
+                    "to": "sysroot/",
+                    "from": [
+                        "gstreamer1.0-plugins-qti-oss-batch/*"
+                    ],
+                    "tag": "24 stream aic"
+                },
+                {
+                    "to": "sysroot/",
+                    "from": [
+                        "gstreamer1.0-plugins-qti-oss-mlaic/*"
+                    ],
+                    "tag": "24 stream aic"
+                },
+                {
+                    "to": "sysroot/",
+                    "from": [
+                        "gstreamer1.0-plugins-qti-oss-mldemux/*"
+                    ],
+                    "tag": "24 stream aic"
+                },
+                {
+                    "to": "sysroot/",
+                    "from": [
+                        "gstreamer1.0-plugins-qti-oss-base/*"
+                    ],
+                    "tag": "24 stream aic"
+                },
+                {
+                    "to": "sysroot/",
+                    "from": [
+                        "gstreamer1.0-plugins-qti-oss-mlmeta/*"
+                    ],
+                    "tag": "24 stream aic"
+                },
+                {
+                    "to": "sysroot/",
+                    "from": [
+                        "gstreamer1.0-plugins-qti-oss-vcomposer/*"
+                    ],
+                    "tag": "24 stream aic"
+                }
+            ]
+        }
+    ]
+}
