@@ -48,34 +48,30 @@ login_function () {
     # fi
     user_username="qridetest"
     user_password="Robotics1234567890-"
+
+    echo "Logining......"
+    startTime=`date +%Y%m%d-%H:%M:%S`
+    startTime_s=`date +%s`
+
     for i in {1..20}
     do
-        echo "Logining......"
-        startTime=`date +%Y%m%d-%H:%M:%S`
-        startTime_s=`date +%s`
-        
         login_log=$(qpm-cli --login "$user_username" "$user_password")
         login_status=$(echo $login_log | grep -q "Product catalog refreshed successfully" && echo "TRUE" || echo "FALSE")
-
-        endTime=`date +%Y%m%d-%H:%M:%S`
-        endTime_s=`date +%s`
-
-        sumTime=$[ $endTime_s - $startTime_s ]
-
-        echo "$startTime ---> $endTime" "Total:$sumTime seconds"
 
         if [ "$login_status" == "TRUE" ];then
             echo "QPM login is successful"
             echo ""
             break
         fi
-        if [ $i -gt 3 ];then
-            echo "[ERROR] QPM login fail"
-            echo $login_log
-            echo ""
-            return 1
-        fi
     done
+    
+    endTime=`date +%Y%m%d-%H:%M:%S`
+    endTime_s=`date +%s`
+
+    sumTime=$[ $endTime_s - $startTime_s ]
+
+    echo "$startTime ---> $endTime" "Total:$sumTime seconds"
+
 }
 
 if [ "$QRSDK" == "True" ];then
