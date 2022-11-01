@@ -7,29 +7,21 @@ PATH_prepend = "/usr/bin:"
 # ###################################################
 # Below code will be used to cp function-sdk to image
 # ###################################################
-do_fetch () {
+do_fetch_extra () {
+    if [ -f ${SDKSPATH} ];then
         install -d ${S}
-        cp -r ${FILESPATH}*.zip ${S}/
+        cp -r ${SDKSPATH} ${B}/
+    else
+        bbfatal "Fail to get the ${SDKSPATH} SDK"
+    fi
+
 }
 
-# ##################################################
-# Below code will be enabled when AIC and SNPE ready
-# ##################################################
-# do_fetch () {
-#     if [ ! -d "${FILESPATH}" ];then
-#         bbfatal '${FILESPATH} is not exist, please install ${PN} first from QPM.'
-#     elif [ "$(ls -A ${FILESPATH})" ];then
-#         install -d ${S}
-#         cp -r ${FILESPATH}/* ${S}/
-#     else
-#         bbfatal '${FILESPATH} is empty, please install ${PN} first from QPM.'
-#     fi
-# }
+addtask do_fetch_extra before do_fetch
 
 python do_unpack () {
     import os
     from pathlib import Path
-    import shutil
     import subprocess
 
     def extract_sdk(dir):
@@ -45,12 +37,12 @@ python do_unpack () {
 
     def extract_package(file):
         extract_funcs = [
-            ('.tar.gz', extract_with_shutil),
-            ('.tgz', extract_with_shutil),
-            ('.tar.xz', extract_with_shutil),
-            ('.txz', extract_with_shutil),
-            ('.zip', extract_with_shutil),
-            ('.tar', extract_with_shutil),
+            ('.tar.gz', extract_targz),
+            ('.tgz', extract_targz),
+            ('.tar.xz', extract_tarxz),
+            ('.txz', extract_txz),
+            ('.zip', extract_zip),
+            ('.tar', extract_tar),
             ('.deb', extract_deb),
             ('.7z', extract_7z),
         ]
@@ -66,15 +58,52 @@ python do_unpack () {
         func[1](file, out_path)
         extract_sdk(out_path)
 
-    def extract_with_shutil(file, out_path):
-        shutil.unpack_archive(file, out_path)
+    def extract_targz(file, out_path):
+        mkdir_cmd = "mkdir -p %s" %out_path
+        subprocess.call(mkdir_cmd,shell=True)
+        # tar -zxf file -C out_path
+        extract_cmd = "tar -zxf %s -C %s" %(file,out_path)
+        subprocess.call(extract_cmd,shell=True)
+        pass
+
+    def extract_tarxz(file, out_path):
+        mkdir_cmd = "mkdir -p %s" %out_path
+        subprocess.call(mkdir_cmd,shell=True)
+        # xz -d file && tar -xf file -C out_path
+        extract_cmd = "xz -d %s" %file
+        subprocess.call(extract_cmd,shell=True)
+        extract_cmd = "tar -xf %s -C %s" %(file,out_path)
+        subprocess.call(extract_cmd,shell=True)
+        pass
+
+    def extract_txz(file, out_path):
+        mkdir_cmd = "mkdir -p %s" %out_path
+        subprocess.call(mkdir_cmd,shell=True)
+        # tar -xJf file -C out_path
+        extract_cmd = "tar -xJf %s -C %s" %(file,out_path)
+        subprocess.call(extract_cmd,shell=True)
+        pass
+
+    def extract_zip(file, out_path):
+        # unzip -x file -d file out_path
+        extract_cmd = "unzip -x %s -d %s" %(file,out_path)
+        subprocess.call(extract_cmd,shell=True)
+        pass
+
+    def extract_tar(file, out_path):
+        mkdir_cmd = "mkdir -p %s" %out_path
+        subprocess.call(mkdir_cmd,shell=True)
+        # tar -xf file -C out_path
+        extract_cmd = "tar -xf %s -C %s" %(file,out_path)
+        subprocess.call(extract_cmd,shell=True)
+        pass
 
     def extract_deb(file, out_path):
         # dpkg -X file out_path
-        dpkg_cmd = "dpkg -X %s %s" %(file,out_path)
-        subprocess.call(dpkg_cmd,shell=True)
-        dpkg_cmd = "dpkg -e %s %s" %(file,out_path)
-        subprocess.call(dpkg_cmd,shell=True)
+        extract_cmd = "dpkg -X %s %s" %(file,out_path)
+        subprocess.call(extract_cmd,shell=True)
+        extract_cmd = "dpkg -e %s %s" %(file,out_path)
+        subprocess.call(extract_cmd,shell=True)
         pass
 
     def extract_7z(file, out_path):
@@ -87,7 +116,7 @@ python do_unpack () {
 
 python do_install() {
     import os
-    import shutil
+    import subprocess
 
     def locate_extract_dir(dir):
         if(len(os.listdir(dir)) == 1 ):
@@ -101,13 +130,18 @@ python do_install() {
                     locate_extract_dir(path)
 
     locate_extract_dir(d.getVar('S'))
-    shutil.copytree(d.getVar("COPYDIR"),d.getVar("D") + "/" + d.getVar("DIRNAME"))
+    copy_cmd = "cp -r %s %s" %(d.getVar("COPYDIR"),d.getVar("D") + "/" + d.getVar("DIRNAME"))
+    subprocess.call(copy_cmd,shell=True)
+
+    # remove N/A files
+    rm_cmd = "rm -rf %s" %d.getVar("FILES_SKIP")
+    subprocess.call(rm_cmd,shell=True)
 }
 
 SYSROOT_DIRS = "/${DIRNAME}/"
 SYSROOT_DIRS_BLACKLIST = ""
 
-do_fetch[cleandirs] = "${S}"
+do_fetch_extra[cleandirs] = "${S}"
 do_unpack[cleandirs] = ""
 do_configure[noexec] = "1"
 do_compile[noexec] = "1"
@@ -115,3 +149,4 @@ do_prepare_recipe_sysroot[noexec] = "1"
 do_populate_lic[noexec] = "1"
 do_package_qa[noexec] = "1"
 
+INHIBIT_SYSROOT_STRIP = "1"

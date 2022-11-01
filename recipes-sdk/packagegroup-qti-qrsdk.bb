@@ -6,23 +6,22 @@ FILESPATH =+ "${WORKSPACE}/vendor/qcom/opensource/qrsdk_oss/qrsdk_config/:"
 SRC_URI = "file://config.json"
 SRC_URI =+ "file://qrsdk"
 
-DEPENDS = "qti-snpe \
-           qti-aic \
-           gstreamer1.0-plugins-qtivdec \
-           gstreamer1.0-plugins-qti-oss-vtransform \
-           gstreamer1.0-plugins-qti-oss-mlvconverter \
-           gstreamer1.0-plugins-qti-oss-mlvdetection \
-           gstreamer1.0-plugins-qti-oss-batch \
-           gstreamer1.0-plugins-qti-oss-mldemux \
-           gstreamer1.0-plugins-qti-oss-base \
-           gstreamer1.0-plugins-qti-oss-mlmeta \
-           gstreamer1.0-plugins-qti-oss-vcomposer \
-           ${@bb.utils.contains("MACHINE_FEATURES", "qti-aic", "gstreamer1.0-plugins-qti-oss-mlaic", "", d)} \
+DEPENDS = "${@bb.utils.contains('DISTRO_FEATURES', 'qti-snpe-sdk', 'qti-snpe', '', d)} \
+           ${@bb.utils.contains('DISTRO_FEATURES', 'qti-aic-sdk', 'qti-aic', '', d)} \
+           ${@bb.utils.contains('DISTRO_FEATURES', 'qti-robotics-sdk', 'qti-robotics', '', d)} \
+           ${@bb.utils.contains('DISTRO_FEATURES', 'qti-ros-sdk', 'qti-ros2-foxy', '', d)} \
+           ${@bb.utils.contains('DISTRO_FEATURES', 'qti-hexgon-sdk', 'qti-hexgon', '', d)} \
+           ${@bb.utils.contains('DISTRO_FEATURES', 'qti-qim-sdk', 'qti-qim', '', d)} \
            "
 
 PACKAGES = "${PN}"
 
 FILES_${PN} = "/"
+
+SDK_PN = "product_sdk"
+IDEPUG_RV = "0.0.1"
+QRIDE_RV = "0.0.0.1"
+QRIDE_ARCH = "Linux-x86"
 
 python do_install () {
     import os
@@ -61,6 +60,12 @@ python do_install () {
                     from_path = translate_path(function_sdk_path, src)
                     bb.note("to_path: %s" %to_path)
                     bb.note("from_path: %s" %from_path)
+                    bb.note("src: %s" %src[src.rfind("/")+1:])
+                    if "/" == pick['to']:
+                        find_cmd = "cd %s && find ./ -type f | sed \"s/\.\//%s/g\" >> %s && cd -" %(from_path[:from_path.rfind("/")],"\/",imagedir + fileslist)
+                    else:
+                        find_cmd = "cd %s && find ./ -type f | sed \"s/\.\//%s/g\" >> %s && cd -" %(from_path[:from_path.rfind("/")],"\/" + pick['to'].replace('/','\/'),imagedir + fileslist)
+                    subprocess.call(find_cmd,shell=True)
                     for f in glob.glob(from_path):
                         bb.note("f = %s" %f)
                         if not os.path.exists(f):
@@ -76,19 +81,19 @@ python do_install () {
     sysrootdir = d.getVar('RECIPE_SYSROOT')
     componentdir = d.getVar('COMPONENTS_DIR')
     imagedir = d.getVar('D')
-    qrsdkdir = d.getVar('WORKDIR') + "/qrsdk"
     configfile = d.getVar('WORKDIR') + "/config.json"
+    fileslist = "/pickup_files_list"
     pickup_files(configfile, sysrootdir, imagedir)
 
-    # copy qrsdk files, likes example and (un)install.sh
-    copy_cmd = "cp -r %s/* %s/" %(qrsdkdir,imagedir)
-    subprocess.call(copy_cmd,shell=True)
+    # move files_list to data dir
+    mv_cmd = "mv %s %s" %(imagedir + fileslist,imagedir + "/data/")
+    subprocess.call(mv_cmd,shell=True)
 
 }
 
 SSTATETASKS += "do_generate_product_sdk "
 COPY_KERNEL_BUILD_DIR = "${WORKDIR}/sdk_output"
-SDK_DIR = "${TOPDIR}/sdk_output"
+SDK_DIR = "${TOPDIR}/product_sdk"
 
 do_generate_product_sdk[sstate-inputdirs] = "${COPY_KERNEL_BUILD_DIR}"
 do_generate_product_sdk[sstate-outputdirs] = "${SDK_DIR}"
@@ -98,14 +103,9 @@ do_generate_product_sdk[stamp-extra-info] = "${MACHINE_ARCH}"
 
 # Add a task to generate product sdk
 fakeroot do_generate_product_sdk () {
-    # cp -r ${WORKDIR}/qrsdk/* ${D}/
-    if [ -s "${COPY_KERNEL_BUILD_DIR}/product_sdk.tar.gz" ];then
-        rm -rf ${COPY_KERNEL_BUILD_DIR}/product_sdk.tar.gz
-    fi
-    cd ${D}
-    tar -zcf ${COPY_KERNEL_BUILD_DIR}/product_sdk.tar.gz ./*
-    cd -
+    cp -r ${WORKDIR}/qrsdk/* ${COPY_KERNEL_BUILD_DIR}/
 }
+
 
 python do_generate_product_sdk_setscene() {
     sstate_setscene(d)

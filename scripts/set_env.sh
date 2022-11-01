@@ -33,21 +33,65 @@
 ## Script to do pre-configurations specific to current layer
 ## before calling oe-init-build-env
 
+# Functions SDK dist: [functions SDK file name]=DISTRO_FEATURES
+declare -A FUNC_SDK_dist
+FUNC_SDK_dist=([ros2_foxy_sdk]=qti-ros-sdk \
+               [robotics_function_sdk]=qti-robotics-sdk \
+               [snapdragon_npe_sdk]=qti-snpe-sdk \
+               [qim_sdk]=qti-qim-sdk \
+               [hexgon_sdk]=qti-hexgon-sdk \
+               [aic_platform_sdk]=qti-aic-sdk)
+
+LAYERLIST=(poky/meta-qti-qrsdk/
+           poky/meta-qti-qrsdk-internal/
+           poky/meta-qti-qrsdk-prop/)
+
+#$BUILDDIR is exported by ESDK enviroment 
+BBLAYER_CONF=$BUILDDIR/conf/bblayers.conf
+AUTO_CONF=$BUILDDIR/conf/auto.conf
+LOCAL_CONF=$BUILDDIR/conf/local.conf
+
+# Configure DISTRO_FEATURES and QRSDK
+build_config_func() {
+    # if build in ESDK code base
+    if [[ $OE_SKIP_SDK_CHECK =~ "1" ]];then
+        for layer in ${LAYERLIST[@]}
+        do
+            if [[ ! "$(cat $BBLAYER_CONF)" =~ $layer ]]; then
+                sed -i "/workspace /a\    \${SDKBASEMETAPATH}/layers/${layer} \\\\" ${BBLAYER_CONF}
+            fi
+        done
+
+        # Get functions SDK info
+        for sdk in ${!FUNC_SDK_dist[*]}
+        do
+            if [[ ! -z `find ${BUILDDIR}/function_sdk -name "*$sdk*"` ]] && [[ ! "$(cat $LOCAL_CONF)" =~ ${FUNC_SDK_dist[${sdk}]} ]];then
+                sed -i "/TMPDIR =/i\DISTRO_FEATURES += \"${FUNC_SDK_dist[${sdk}]}\"" ${LOCAL_CONF}
+            fi
+        done
+    # if build in SP code base
+    else
+        for sdk in ${!FUNC_SDK_dist[*]}
+        do
+            if [[ ! -z `find ${BUILDDIR}/function_sdk -name "*$sdk*"` ]] && [[ ! "$(cat $AUTO_CONF)" =~ ${FUNC_SDK_dist[${sdk}]} ]];then
+                sed -i "/SDK_VERSION =/i\DISTRO_FEATURES += \"${FUNC_SDK_dist[${sdk}]}\"" ${AUTO_CONF}
+            fi
+        done
+    fi
+}
 
 # Login function
-login_function () {
-    # user_username=$(whiptail --title "Username Box" --inputbox "Enter your username and choose Ok to continue." 10 60 3>&1 1>&2 2>&3)
-    # if [ $? = 1 ];then
-    #     echo "You chose Cancel."
-    #     return
-    # fi
-    # user_password=$(whiptail --title "Password Box" --passwordbox "Enter your password and choose Ok to continue." 10 60 3>&1 1>&2 2>&3)
-    # if [ $? = 1 ];then
-    #     echo "You chose Cancel."
-    #     return
-    # fi
-    user_username="qridetest"
-    user_password="Robotics1234567890-"
+qpm_login_func () {
+    user_username=$(whiptail --title "Username Box" --inputbox "Enter your username and choose Ok to continue." 10 60 3>&1 1>&2 2>&3)
+    if [ $? = 1 ];then
+        echo "You chose Cancel."
+        return
+    fi
+    user_password=$(whiptail --title "Password Box" --passwordbox "Enter your password and choose Ok to continue." 10 60 3>&1 1>&2 2>&3)
+    if [ $? = 1 ];then
+        echo "You chose Cancel."
+        return
+    fi
 
     echo "Logining......"
     startTime=`date +%Y%m%d-%H:%M:%S`
@@ -71,32 +115,24 @@ login_function () {
     sumTime=$[ $endTime_s - $startTime_s ]
 
     echo "$startTime ---> $endTime" "Total:$sumTime seconds"
-
 }
 
-if [ "$QRSDK" == "True" ];then
-    echo "QRSDK = \"True\"" >> ${BUILDDIR}/conf/auto.conf
-    # # Login status check
-    # check_login_log=$(qpm-cli --check-login)
-    # check_status=$(echo $check_login_log | grep -q "QPM is not logged in" && echo "FALSE" || echo "TRUE")
-    # if [ "$check_status" == "TRUE" ];then
-    #     txt_info=$(echo $check_login_log | sed -e 's/\[Info\] : //g')
-    #     if (whiptail --title "Login Check Box" --yesno "$txt_info, do you need to change the current account?" 10 60); then
-    #         login_function
-    #     fi
-    # else
-    #     login_function
-    # fi
+# Login status check function
+qpm_login_status_check_func() {
+    check_login_log=$(qpm-cli --check-login)
+    check_status=$(echo $check_login_log | grep -q "QPM is not logged in" && echo "FALSE" || echo "TRUE")
+    if [ "$check_status" == "TRUE" ];then
+        txt_info=$(echo $check_login_log | sed -e 's/\[Info\] : //g')
+        if (whiptail --title "Login Check Box" --yesno "$txt_info, do you need to change the current account?" 10 60); then
+            qpm_login_func
+        fi
+    else
+        qpm_login_func
+    fi
+}
 
-    # temp here
-    login_function
-
-    # Get the SDK list
-    SDKRECIPES="meta-qti-ubuntu/recipes-sdk"
-    # SDKLIST=$(cd ${WS}/poky && find ${SDKRECIPES} -print | grep "/recipes-sdk/.*\.bb" | grep -v "\.inc" | sed -e 's/\.bb//g' | awk -F'/recipes-sdk/' '{print $NF}' | LANG=C sort)
-    SDKLIST="qride"
-
-    # Auth the functions sdk license
+# Auth the functions sdk license function
+qpm_auth_func() {
     for ITEM in $SDKLIST;do
         echo "checking $ITEM's license..."
         auth_log=$(qpm-cli --license-activate $ITEM)
@@ -110,19 +146,32 @@ if [ "$QRSDK" == "True" ];then
             echo ""
         fi
     done
+}
 
-    # Install the functions sdk
+# Install the latest functions sdk function
+qpm_install_func() {
     for ITEM in $SDKLIST; do
         echo ""
         echo "installing $ITEM ..."
         if [ ! -d ${BUILDDIR}/function_sdk ];then
             mkdir -p ${BUILDDIR}/function_sdk
         fi
-        echo y | qpm-cli --install $ITEM --path ${BUILDDIR}/function_sdk/
+        latestver=`qpm-cli --info $ITEM | grep "Available version" | awk -F ': ' '{print $2}'`
+        echo y | qpm-cli --install $ITEM --path ${BUILDDIR}/function_sdk/ --version $latestver
         echo ""
         if [ $? = 1 ];then
             echo "[ERROR]  Fail to install <$ITEM>"
             return 1
         fi
     done
+}
+
+# Build in AU code base
+if [ "$INTERLOGIN" != "True" ];then
+    # qpm_login_status_check_func
+    # qpm_auth_func
+    # qpm_install_func
+
+    build_config_func
 fi
+
