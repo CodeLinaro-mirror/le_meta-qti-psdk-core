@@ -1,7 +1,0 @@
-#!/bin/bash
-
-if [ ! -d /lib/modules/4.19.125-perf ]; then
-        echo "failed: the kernel module is built for kernel 4.19.125-perf!"
-        echo "Please flash perf kernel image."
-        exit -1
-fi
