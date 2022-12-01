@@ -1,0 +1,24 @@
+{
+    "version": "0.1",
+    "function_sdks": [
+        {
+            "name": "Robotics function SDK",
+            "version": "",
+            "path": "robotics function sdk",
+            "download": {
+                "downloadable": false,
+                "suite_id": 0,
+                "release_id": 0
+            },
+            "pickup_files": [
+                {
+                    "to": "/",
+                    "from": [
+                        "qti-robotics/*"
+                    ],
+                    "tag": "robotics function sdk"
+                }
+            ]
+        }
+    ]
+}

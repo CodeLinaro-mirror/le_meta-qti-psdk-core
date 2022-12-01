@@ -43,7 +43,6 @@ FUNC_SDK_dist=([ros2_foxy_sdk]=qti-ros-sdk \
                [aic_platform_sdk]=qti-aic-sdk)
 
 LAYERLIST=(poky/meta-qti-qrsdk/
-           poky/meta-qti-qrsdk-internal/
            poky/meta-qti-qrsdk-prop/)
 
 #$BUILDDIR is exported by ESDK enviroment 
@@ -167,11 +166,9 @@ qpm_install_func() {
 }
 
 # Build in AU code base
-if [ "$INTERLOGIN" != "True" ];then
-    # qpm_login_status_check_func
-    # qpm_auth_func
-    # qpm_install_func
+# qpm_login_status_check_func
+# qpm_auth_func
+# qpm_install_func
 
-    build_config_func
-fi
+build_config_func
 
