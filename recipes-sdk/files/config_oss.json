@@ -19,6 +19,25 @@
                     "tag": "robotics function sdk"
                 }
             ]
+        },
+        {
+            "name": "QIM SDK",
+            "version": "",
+            "path": "qim_sdk",
+            "download": {
+                "downloadable": false,
+                "suite_id": 0,
+                "release_id": 0
+            },
+            "pickup_files": [
+                {
+                    "to": "/",
+                    "from": [
+                        "qti-qim/*"
+                    ],
+                    "tag": "qim sdk"
+                }
+            ]
         }
     ]
 }

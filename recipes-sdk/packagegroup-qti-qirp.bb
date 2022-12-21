@@ -2,9 +2,10 @@
 LICENSE = "BSD-3-Clause-Clear"
 
 SRC_URI = "file://config_oss.json"
+SRC_URI =+ "file://qrsdk"
 
 DEPENDS = "${@bb.utils.contains('DISTRO_FEATURES', 'qti-robotics-sdk', 'qti-robotics', '', d)} \
-           "
+           ${@bb.utils.contains('DISTRO_FEATURES', 'qti-qim-sdk', 'qti-qim', '', d)}"
 
 PACKAGES = "${PN}"
 

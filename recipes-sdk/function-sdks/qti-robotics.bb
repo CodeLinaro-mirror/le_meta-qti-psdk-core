@@ -4,7 +4,7 @@ inherit qrsdk_base_ipk
 LICENSE = "BSD-3-Clause-Clear"
 
 # the information of function sdk package(s)
-FILESPATH =+ "${TOPDIR}/function_sdk/:"
+FILESPATH =+ "${TOPDIR}/function_sdk/qirf_sdk/:"
 
 SRC_URI = "file://opkg.conf"
 SRC_URI =+ "file://robotics_function_sdk_oss.tar.gz"
