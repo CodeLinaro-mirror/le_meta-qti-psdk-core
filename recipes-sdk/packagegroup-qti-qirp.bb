@@ -93,7 +93,8 @@ do_generate_qirp_sdk[stamp-extra-info] = "${MACHINE_ARCH}"
 # Add a task to generate product sdk
 do_generate_qirp_sdk () {
     # generate qirp package
-    cp ${DEPLOY_DIR}/${IMAGE_PKGTYPE}/aarch64/qirp-sdk_*.${IMAGE_PKGTYPE} ${TMP_SSTATE_IN_DIR}/
+    cp -r ${WORKDIR}/qrsdk/* ${TMP_SSTATE_IN_DIR}/
+    cp ${DEPLOY_DIR}/${IMAGE_PKGTYPE}/aarch64/${PN}_*.${IMAGE_PKGTYPE} ${TMP_SSTATE_IN_DIR}/
     cd ${TMP_SSTATE_IN_DIR}/../
     tar -zcf ${SSTATE_IN_DIR}/${SDK_PN}.tar.gz ./${SDK_PN}/*
     # remove temp dir
@@ -105,7 +106,7 @@ python do_generate_qirp_sdk_setscene() {
 }
 
 addtask do_generate_qirp_sdk_setscene
-addtask do_generate_qirp_sdk after do_package_write_ipk
+addtask do_generate_qirp_sdk after do_package_write_ipk before do_rm_work
 
 # add a task to remove multilib in image, will not impact tarbell
 remove_multilib () {
