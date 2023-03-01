@@ -9,7 +9,7 @@ DEPENDS = "${@bb.utils.contains('DISTRO_FEATURES', 'qti-robotics-sdk', 'qti-robo
 
 PACKAGES = "${PN}"
 
-FILES_${PN} = "/"
+FILES:${PN} = "/"
 
 python do_install () {
     import os

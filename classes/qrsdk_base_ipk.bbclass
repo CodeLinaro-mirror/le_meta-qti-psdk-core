@@ -2,7 +2,7 @@
 # QRSDK
 #
 
-PATH_prepend = "/usr/bin:"
+PATH:prepend = "/usr/bin:"
 
 DEPENDS = "opkg-native"
 
@@ -14,11 +14,11 @@ fakeroot do_install() {
         opkg install $ipk --volatile-cache -f ${WORKDIR}/opkg.conf -o ${D}/${PN}/ --add-arch qrb5165_rb5 --add-arch aarch64  --add-arch all  --force-depends
     done
 
-    rm -rf ${FILES_SKIP} 
+    rm -rf ${FILES:SKIP}
 }
 
 SYSROOT_DIRS = "/${DIRNAME}/"
-SYSROOT_DIRS_BLACKLIST = ""
+SYSROOT_DIRS_IGNORE = ""
 
 do_unpack[cleandirs] = ""
 do_configure[noexec] = "1"

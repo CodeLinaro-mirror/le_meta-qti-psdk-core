@@ -2,7 +2,7 @@
 # QRSDK
 #
 
-PATH_prepend = "/usr/bin:"
+PATH:prepend = "/usr/bin:"
 
 # ###################################################
 # Below code will be used to cp function-sdk to image
@@ -134,12 +134,12 @@ python do_install() {
     subprocess.call(copy_cmd,shell=True)
 
     # remove N/A files
-    rm_cmd = "rm -rf %s" %d.getVar("FILES_SKIP")
+    rm_cmd = "rm -rf %s" %d.getVar("FILES:SKIP")
     subprocess.call(rm_cmd,shell=True)
 }
 
 SYSROOT_DIRS = "/${DIRNAME}/"
-SYSROOT_DIRS_BLACKLIST = ""
+SYSROOT_DIRS_IGNORE = ""
 
 do_fetch_extra[cleandirs] = "${S}"
 do_unpack[cleandirs] = ""
