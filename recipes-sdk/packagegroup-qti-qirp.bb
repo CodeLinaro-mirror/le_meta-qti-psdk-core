@@ -5,11 +5,13 @@ SRC_URI = "file://config_oss.json"
 SRC_URI =+ "file://qrsdk"
 
 DEPENDS = "${@bb.utils.contains('DISTRO_FEATURES', 'qti-robotics-sdk', 'qti-robotics', '', d)} \
-           ${@bb.utils.contains('DISTRO_FEATURES', 'qti-qim-sdk', 'qti-qim', '', d)}"
+           ${@bb.utils.contains('DISTRO_FEATURES', 'qti-qim-sdk', 'qti-qim', '', d)} \
+           "
 
 PACKAGES = "${PN}"
 
 FILES:${PN} = "/"
+INSANE_SKIP:${PN} += "already-stripped"
 
 python do_install () {
     import os
@@ -22,8 +24,8 @@ python do_install () {
         package_name = old_path[:old_path.find("/")]
         new_path = sysroot_path + "/" + old_path
         if "gstreamer1.0" in package_name:
-            if os.path.exists((componentdir + "/aarch64/" + package_name)):
-                new_path = componentdir + "/aarch64/" + old_path
+            if os.path.exists((componentdir + "/" + armarch + "/" + package_name)):
+                new_path = componentdir + "/" + armarch + "/" + old_path
             elif os.path.exists((componentdir + "/%s/" + package_name) %machine_arch):
                 new_path = componentdir + ("/%s/" %machine_arch) + old_path
             else:
@@ -70,6 +72,7 @@ python do_install () {
     componentdir = d.getVar('COMPONENTS_DIR')
     imagedir = d.getVar('D')
     pkgname = d.getVar('PN')
+    armarch = d.getVar('PACKAGE_ARCH')
     configfile_oss = d.getVar('WORKDIR') + "/config_oss.json"
     fileslist = "/pickup_files_list_oss"
     pickup_files(configfile_oss, sysrootdir, imagedir)
@@ -95,7 +98,7 @@ do_generate_qirp_sdk[stamp-extra-info] = "${MACHINE_ARCH}"
 do_generate_qirp_sdk () {
     # generate qirp package
     cp -r ${WORKDIR}/qrsdk/* ${TMP_SSTATE_IN_DIR}/
-    cp ${DEPLOY_DIR}/${IMAGE_PKGTYPE}/aarch64/${PN}_*.${IMAGE_PKGTYPE} ${TMP_SSTATE_IN_DIR}/
+    cp ${DEPLOY_DIR}/${IMAGE_PKGTYPE}/${PACKAGE_ARCH}/${PN}_*.${IMAGE_PKGTYPE} ${TMP_SSTATE_IN_DIR}/
     cd ${TMP_SSTATE_IN_DIR}/../
     tar -zcf ${SSTATE_IN_DIR}/${SDK_PN}.tar.gz ./${SDK_PN}/*
     # remove temp dir

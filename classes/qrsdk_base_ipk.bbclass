@@ -19,6 +19,7 @@ fakeroot do_install() {
 
 SYSROOT_DIRS = "/${DIRNAME}/"
 SYSROOT_DIRS_IGNORE = ""
+FILES:${PN} = "/"
 
 do_unpack[cleandirs] = ""
 do_configure[noexec] = "1"
@@ -27,4 +28,6 @@ do_prepare_recipe_sysroot[noexec] = "1"
 do_populate_lic[noexec] = "1"
 do_package_qa[noexec] = "1"
 
+INSANE_SKIP:${PN} += "already-stripped"
 INHIBIT_SYSROOT_STRIP = "1"
+EXCLUDE_FROM_SHLIBS = "1"
