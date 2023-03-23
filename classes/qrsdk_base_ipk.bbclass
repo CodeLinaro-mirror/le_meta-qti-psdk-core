@@ -11,14 +11,14 @@ fakeroot do_install() {
     for ipk in `find ${WORKDIR}/ -name "*.ipk" ! -name "*dbg_*" ! -name "*doc_*"`
     do
         echo $ipk
-        opkg install $ipk --volatile-cache -f ${WORKDIR}/opkg.conf -o ${D}/${PN}/ --add-arch qrb5165_rb5 --add-arch aarch64  --add-arch all  --force-depends
+        opkg install $ipk --volatile-cache -f ${WORKDIR}/opkg.conf -o ${D}/${PN}/ --add-arch qrb5165_rb5 --add-arch armv8a --add-arch aarch64  --add-arch all  --force-depends
     done
 
-    rm -rf ${FILES:SKIP}
+    rm -rf ${FILES_SKIP}
 }
 
-SYSROOT_DIRS = "/${DIRNAME}/"
-SYSROOT_DIRS_IGNORE = ""
+SYSROOT_DIRS = "/"
+SYSROOT_DIRS_IGNORE = "/${PN}/${PN}"
 FILES:${PN} = "/"
 
 do_unpack[cleandirs] = ""

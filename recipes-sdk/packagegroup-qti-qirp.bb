@@ -4,13 +4,22 @@ LICENSE = "BSD-3-Clause-Clear"
 SRC_URI = "file://config_oss.json"
 SRC_URI =+ "file://script_oss"
 
-# DEPENDS += "qti-qim"
-# DEPENDS = "qti-robotics"
+DEPENDS += "${@bb.utils.contains("DISTRO_FEATURES", "qim_sdk", "qti-qim", "", d)}"
+DEPENDS += "${@bb.utils.contains("DISTRO_FEATURES", "qirf_sdk", "qti-robotics", "", d)}"
 
+SDKPATH = "${TOPDIR}/function_sdk/"
 SDK_PN = "qirp_sdk"
 PACKAGES = "${PN}"
 ALLOW_EMPTY:${PN} = "1"
 FILES:${PN} = "/${SDK_PN}/"
+
+python () {
+    sdk_name = ['qim_sdk', 'qirf_sdk', 'snpe_sdk']
+    for var in sdk_name:
+        if os.path.exists(os.path.join(d.getVar('SDKPATH'), var)):
+            bb.note("Setting %s ..." %var)
+            d.appendVar('DISTRO_FEATURES', " " + var)
+}
 
 
 python do_install () {
