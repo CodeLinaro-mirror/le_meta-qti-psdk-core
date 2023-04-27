@@ -134,7 +134,7 @@ python do_install() {
     subprocess.call(copy_cmd,shell=True)
 
     # remove N/A files
-    rm_cmd = "rm -rf %s" %d.getVar("FILES:SKIP")
+    rm_cmd = "rm -rf %s" %d.getVar("FILES_SKIP")
     subprocess.call(rm_cmd,shell=True)
 }
 

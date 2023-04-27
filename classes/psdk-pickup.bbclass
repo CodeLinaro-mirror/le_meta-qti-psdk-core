@@ -1,27 +1,3 @@
-#License applicable to the recipe file only,  not to the packages installed by this recipe.
-LICENSE = "BSD-3-Clause-Clear"
-
-SRC_URI = "file://config_oss.json"
-SRC_URI =+ "file://script_oss"
-
-DEPENDS += "${@bb.utils.contains("DISTRO_FEATURES", "qim_sdk", "qti-qim", "", d)}"
-DEPENDS += "${@bb.utils.contains("DISTRO_FEATURES", "qirf_sdk", "qti-robotics", "", d)}"
-
-SDKPATH = "${TOPDIR}/function_sdk/"
-SDK_PN = "qirp_sdk"
-PACKAGES = "${PN}"
-ALLOW_EMPTY:${PN} = "1"
-FILES:${PN} = "/${SDK_PN}/"
-
-python () {
-    sdk_name = ['qim_sdk', 'qirf_sdk', 'snpe_sdk']
-    for var in sdk_name:
-        if os.path.exists(os.path.join(d.getVar('SDKPATH'), var)):
-            bb.note("Setting %s ..." %var)
-            d.appendVar('DISTRO_FEATURES', " " + var)
-}
-
-
 python do_install () {
     import os
     import json
@@ -116,43 +92,12 @@ python do_install () {
     subprocess.call(mv_cmd,shell=True)
 }
 
-SSTATETASKS += "do_generate_qirp_sdk "
-SSTATE_OUT_DIR = "${DEPLOY_DIR}/artifacts/"
-SSTATE_IN_DIR = "${TOPDIR}/${SDK_PN}"
-TMP_SSTATE_IN_DIR = "${TOPDIR}/${SDK_PN}_tmp"
 
-do_generate_qirp_sdk[sstate-inputdirs] = "${SSTATE_IN_DIR}"
-do_generate_qirp_sdk[sstate-outputdirs] = "${SSTATE_OUT_DIR}"
-do_generate_qirp_sdk[dirs] = "${SSTATE_IN_DIR} ${SSTATE_OUT_DIR} ${TMP_SSTATE_IN_DIR}"
-do_generate_qirp_sdk[cleandirs] = "${SSTATE_IN_DIR} ${SSTATE_OUT_DIR} ${TMP_SSTATE_IN_DIR}"
-do_generate_qirp_sdk[stamp-extra-info] = "${MACHINE_ARCH}"
-
-# Add a task to generate product sdk
-do_generate_qirp_sdk () {
-    # generate qirp package
-    if [ ! -d ${TMP_SSTATE_IN_DIR}/${SDK_PN} ]; then
-        mkdir -p ${TMP_SSTATE_IN_DIR}/${SDK_PN}/
-    fi
-    cp -r ${WORKDIR}/script_oss/* ${TMP_SSTATE_IN_DIR}/${SDK_PN}/
-    cp ${DEPLOY_DIR}/${IMAGE_PKGTYPE}/${PACKAGE_ARCH}/${PN}_*.${IMAGE_PKGTYPE} ${TMP_SSTATE_IN_DIR}/${SDK_PN}/
-    cd ${TMP_SSTATE_IN_DIR}
-    tar -zcf ${SSTATE_IN_DIR}/${SDK_PN}.tar.gz ./${SDK_PN}/*
-    # remove temp dir
-    # rm -rf ${TMP_SSTATE_IN_DIR}
-}
-
-python do_generate_qirp_sdk_setscene() {
-    sstate_setscene(d)
-}
-
-addtask do_generate_qirp_sdk_setscene
-addtask do_generate_qirp_sdk after do_package_write_ipk before do_rm_work
-
-# add a task to remove multilib in image, will not impact tarbell
-remove_multilib () {
-    rm -rf ${D}/sysroot/usr/lib/libgstqtimlbase.so
-    rm -rf ${D}/sysroot/usr/lib/libgstqtivideobase.so
-}
+# # add a task to remove multilib in image, will not impact tarbell
+# remove_multilib () {
+#     rm -rf ${D}/sysroot/usr/lib/libgstqtimlbase.so
+#     rm -rf ${D}/sysroot/usr/lib/libgstqtivideobase.so
+# }
 
 # add a prefunction to reorganize directory structure
 do_reorganize_pkg_dir () {
@@ -162,13 +107,5 @@ do_reorganize_pkg_dir () {
     fi
 }
 
-# We only need the packaging tasks - disable the rest
-do_patch[noexec] = "1"
-do_configure[noexec] = "1"
-do_compile[noexec] = "1"
-do_populate_sysroot[noexec] = "1"
-do_populate_lic[noexec] = "1"
-do_package_qa[noexec] = "1"
 do_package[prefuncs] += " remove_multilib"
 do_package_write_ipk[prefuncs] += "do_reorganize_pkg_dir"
-INSANE_SKIP:${PN} += "already-stripped"
