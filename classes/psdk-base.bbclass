@@ -1,14 +1,6 @@
-SDKPATH = "${TOPDIR}/function_sdk/"
 PACKAGES = "${PN}"
 FILES:${PN} = "/${SDK_PN}/"
-
-# python () {
-#     sdk_name = ['qim_sdk', 'qirf_sdk', 'snpe_sdk']
-#     for var in sdk_name:
-#         if os.path.exists(os.path.join(d.getVar('SDKPATH'), var)):
-#             bb.note("Setting %s ..." %var)
-#             d.appendVar('DISTRO_FEATURES', " " + var)
-# }
+DEPENDS:remove += "${BASEDEPENDS}"
 
 # We only need the packaging tasks - disable the rest
 do_patch[noexec] = "1"

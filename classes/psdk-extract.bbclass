@@ -1,7 +1,3 @@
-#
-# QRSDK
-#
-
 PATH:prepend = "/usr/bin:"
 
 # ###################################################
@@ -14,7 +10,6 @@ do_fetch_extra () {
     else
         bbfatal "Fail to get the ${SDKSPATH} SDK"
     fi
-
 }
 
 addtask do_fetch_extra before do_fetch
@@ -44,6 +39,7 @@ python do_unpack () {
             ('.zip', extract_zip),
             ('.tar', extract_tar),
             ('.deb', extract_deb),
+            ('.ipk', extract_ipk),
             ('.7z', extract_7z),
         ]
         for func in extract_funcs:
@@ -63,6 +59,7 @@ python do_unpack () {
         subprocess.call(mkdir_cmd,shell=True)
         # tar -zxf file -C out_path
         extract_cmd = "tar -zxf %s -C %s" %(file,out_path)
+        bb.note(extract_cmd)
         subprocess.call(extract_cmd,shell=True)
         pass
 
@@ -71,8 +68,10 @@ python do_unpack () {
         subprocess.call(mkdir_cmd,shell=True)
         # xz -d file && tar -xf file -C out_path
         extract_cmd = "xz -d %s" %file
+        bb.note(extract_cmd)
         subprocess.call(extract_cmd,shell=True)
-        extract_cmd = "tar -xf %s -C %s" %(file,out_path)
+        extract_cmd = "tar -xf %s -C %s" %(file[:-3],out_path)
+        bb.note(extract_cmd)
         subprocess.call(extract_cmd,shell=True)
         pass
 
@@ -81,12 +80,14 @@ python do_unpack () {
         subprocess.call(mkdir_cmd,shell=True)
         # tar -xJf file -C out_path
         extract_cmd = "tar -xJf %s -C %s" %(file,out_path)
+        bb.note(extract_cmd)
         subprocess.call(extract_cmd,shell=True)
         pass
 
     def extract_zip(file, out_path):
         # unzip -x file -d file out_path
         extract_cmd = "unzip -x %s -d %s" %(file,out_path)
+        bb.note(extract_cmd)
         subprocess.call(extract_cmd,shell=True)
         pass
 
@@ -95,14 +96,23 @@ python do_unpack () {
         subprocess.call(mkdir_cmd,shell=True)
         # tar -xf file -C out_path
         extract_cmd = "tar -xf %s -C %s" %(file,out_path)
+        bb.note(extract_cmd)
         subprocess.call(extract_cmd,shell=True)
         pass
 
     def extract_deb(file, out_path):
         # dpkg -X file out_path
-        extract_cmd = "dpkg -X %s %s" %(file,out_path)
+        extract_cmd = "dpkg -X %s %s/data" %(file,out_path)
         subprocess.call(extract_cmd,shell=True)
         extract_cmd = "dpkg -e %s %s" %(file,out_path)
+        bb.note(extract_cmd)
+        subprocess.call(extract_cmd,shell=True)
+        pass
+
+    def extract_ipk(file, out_path):
+        # ar -x file --output out_path
+        extract_cmd = "cd %s && ar -x %s && cd -" %(out_path,file)
+        bb.note(extract_cmd)
         subprocess.call(extract_cmd,shell=True)
         pass
 
@@ -122,16 +132,32 @@ python do_install() {
         if(len(os.listdir(dir)) == 1 ):
             bb.note(dir + "/" + os.listdir(dir)[0])
             d.setVar("COPYDIR", dir + "/" + os.listdir(dir)[0])
-            d.setVar("DIRNAME", os.listdir(dir)[0])
+            # d.setVar("DIRNAME", os.listdir(dir)[0])
         else:
             for entry in os.listdir(dir):
                 path = os.path.join(dir, entry)
-                if os.path.isdir(path):
+                if os.path.isdir(path) and entry != ".git":
                     locate_extract_dir(path)
 
+    def migrate_data_dir(dir):
+        data_dir_list = ""
+        for dirpath, dirnames, filenames in os.walk(dir):
+            if "data" in dirnames:  # if include data dir
+                data_dir = os.path.join(dirpath, "data")
+                data_dir += "/*"
+                data_dir_list += data_dir + " "
+        if not data_dir_list:
+            copy_cmd = "cp -r %s %s" %(data_dir_list,d.getVar("D") + "/" + d.getVar("PN"))
+            bb.note(copy_cmd)
+            subprocess.call(copy_cmd,shell=True)
+        else:
+            bb.note("do_install: There has no data dir after unpacked")
+
     locate_extract_dir(d.getVar('S'))
-    copy_cmd = "cp -r %s %s" %(d.getVar("COPYDIR"),d.getVar("D") + "/" + d.getVar("DIRNAME"))
+    copy_cmd = "cp -r %s %s" %(d.getVar("COPYDIR"),d.getVar("D") + "/" + d.getVar("PN"))
+    bb.note(copy_cmd)
     subprocess.call(copy_cmd,shell=True)
+    migrate_data_dir(d.getVar("D") + "/" + d.getVar("PN"))
 
     # remove N/A files
     rm_cmd = "rm -rf %s" %d.getVar("FILES_SKIP")
@@ -139,7 +165,7 @@ python do_install() {
 }
 
 SYSROOT_DIRS = "/${DIRNAME}/"
-SYSROOT_DIRS_IGNORE = ""
+SYSROOT_DIRS_IGNORE = "/${PN}/${PN}"
 FILES:${PN} = "/"
 
 do_fetch_extra[cleandirs] = "${S}"

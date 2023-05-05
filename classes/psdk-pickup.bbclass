@@ -83,7 +83,7 @@ python do_install () {
     armarch = d.getVar('PACKAGE_ARCH')
     sdkname = d.getVar('SDK_PN')
     outputdir = d.getVar('D') + "/" + sdkname
-    configfile_oss = d.getVar('WORKDIR') + "/config_oss.json"
+    configfile_oss = d.getVar('WORKDIR') + "/" + d.getVar('CONFIG_OSS_SELECT')
     fileslist = "/pickup_files_list_oss"
     pickup_files(configfile_oss, sysrootdir, outputdir, fileslist)
 
@@ -91,13 +91,6 @@ python do_install () {
     mv_cmd = "mv %s %s" %(outputdir + fileslist,outputdir + "/data/")
     subprocess.call(mv_cmd,shell=True)
 }
-
-
-# # add a task to remove multilib in image, will not impact tarbell
-# remove_multilib () {
-#     rm -rf ${D}/sysroot/usr/lib/libgstqtimlbase.so
-#     rm -rf ${D}/sysroot/usr/lib/libgstqtivideobase.so
-# }
 
 # add a prefunction to reorganize directory structure
 do_reorganize_pkg_dir () {
@@ -107,5 +100,4 @@ do_reorganize_pkg_dir () {
     fi
 }
 
-do_package[prefuncs] += " remove_multilib"
 do_package_write_ipk[prefuncs] += "do_reorganize_pkg_dir"
