@@ -1,15 +1,91 @@
 PATH:prepend = "/usr/bin:"
 
-# ###################################################
-# Below code will be used to cp function-sdk to image
-# ###################################################
-do_fetch_extra () {
-    if [ -f ${SDKSPATH} ];then
-        install -d ${S}
-        cp -r ${SDKSPATH} ${B}/
-    else
-        bbfatal "Fail to get the ${SDKSPATH} SDK"
-    fi
+python do_fetch_extra () {
+    import json
+    from pathlib import Path
+    import hashlib
+    import glob
+    import re
+    import subprocess
+
+    def get_sdk_info(sdk):
+        # Get SDK absolute path
+        sdk_matches = glob.glob(sdk)[0]
+        sdk_path = Path(sdk_matches)
+        if not sdk_path.exists():
+            bb.fatal("Fail to get the %s" %sdk_path)
+            return
+        cp_cmd = "cp -r %s %s/" %(sdk_path,d.getVar("B"))
+        bb.note("Get SDK from %s" %sdk_path)
+        subprocess.call(cp_cmd,shell=True)
+
+        # Get SDK version info
+        version_pattern = r"([\d.]+)"
+        sdk_name = sdk_matches.split('/')[-1]
+        matches = re.findall(version_pattern, sdk_name)
+        if matches:
+            version = matches[0]
+            bb.note("SDK's version: %s" %version)
+        else:
+            version = ""
+            bb.warn("No SDK's version")
+
+        # Get SDK hashsum info
+        hash_cmd = "md5sum %s" %sdk_matches
+        process = subprocess.Popen(hash_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, shell=True)
+        stdout, stderr = process.communicate()
+        hashsum = stdout.decode('utf-8').split(' ')[0]
+        bb.note("SDK's hashsum: %s" %hashsum)
+
+        return (version,hashsum)
+
+    def get_config_sdk_info(config_file):
+        # locate config_path
+        absolute_config_path = d.getVar("FILE_DIRNAME") + "/../files/" + config_file
+        path = Path(absolute_config_path)
+        if not path.exists():
+            bb.fatal("config file: %s not exist" %path)
+            return
+        bb.note("Config file path is %s " %(absolute_config_path))
+        config = json.load(path.open(mode='r'))
+
+        # get version info from config.json
+        for function_sdk in config['function_sdks']:
+            name = function_sdk['name']
+            if d.getVar("PN") == name:
+                version = function_sdk['version']
+                bb.note("In config file, %s SDK version is %s " %(name, version))
+                hashsum = function_sdk['hashsum']
+                bb.note("In config file, %s SDK hashsum is %s " %(name, hashsum))
+                break
+
+        return (version,hashsum)
+
+    def version_check(sdk_version, sdk_hashsum, config_sdk_version, config_sdk_hashsum):
+        if config_sdk_version == "latest" or config_sdk_hashsum == "latest":
+            bb.note("Use latest SDK, bypass the version check")
+            return
+
+        if config_sdk_version == "":
+            bb.warn("There are no version info in config file! Just check hashsum ")
+            if sdk_hashsum != config_sdk_hashsum:
+                bb.warn("real sdk hash is %s, hash in config is %s" %(sdk_hashsum,config_sdk_hashsum))
+                bb.fatal("Version or hashsum MISMATCHES, please check")
+            else:
+                bb.note("SDK hash matches with the info in config file")
+                return
+
+        if sdk_version == config_sdk_version and sdk_hashsum == config_sdk_hashsum:
+            bb.note("SDK version & hash matches with the info in config file")
+            return
+        else:
+            bb.warn("real sdk version is %s, version in config is %s " %(sdk_version,config_sdk_version))
+            bb.warn("real sdk hash is %s, hash in config is %s " %(sdk_hashsum,config_sdk_hashsum))
+            bb.fatal("Version or hashsum MISMATCHES, please check")
+
+    sdk_version, sdk_hashsum = get_sdk_info(d.getVar("SDKSPATH"))
+    config_sdk_version, config_sdk_hashsum = get_config_sdk_info(d.getVar("CONFIGFILE"))
+    version_check(sdk_version, sdk_hashsum, config_sdk_version, config_sdk_hashsum)
 }
 
 addtask do_fetch_extra before do_fetch
