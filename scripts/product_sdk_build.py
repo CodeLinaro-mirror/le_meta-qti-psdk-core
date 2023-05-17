@@ -17,6 +17,11 @@ def main():
     parser.add_argument('--operation', type=str, choices=['build_single_recipe','build_artifacts', 'build_image','clean'], default='build_artifacts', help='build specific artifacts or full image')
 
     args = parser.parse_args()
+    if args.from_src:
+        print("from_src is true")
+        os.environ['BB_ENV_PASSTHROUGH_ADDITIONS'] = str(args.from_src)
+        os.environ[args.from_src]='True'
+
     if args.operation == 'build_image':
         if args.image_install:
             path = 'layers/poky'
@@ -42,14 +47,10 @@ def main():
             subprocess.call(cmd)
         if args.operation == 'build_artifacts' or  args.operation == 'build_single_recipe':
             print("build_artifacts or build_artifacts")
-            if args.from_src:
-                print("from_src is true")
-                os.environ['BB_ENV_PASSTHROUGH_ADDITIONS'] = str(args.from_src)
-                os.environ[args.from_src]='True'
             cmd=['devtool', 'build', args.recipe]
     subprocess.call(cmd)
     if args.second_recipe:
-        if not os.path.exists(os.path.join("workspace/appends/",args.recipe + ".bbappend")):
+        if not os.path.exists(os.path.join("workspace/appends/",args.second_recipe + ".bbappend")):
             cmd=['devtool', 'modify', args.second_recipe]
             subprocess.call(cmd)
         cmd=['devtool', 'build', args.second_recipe]
