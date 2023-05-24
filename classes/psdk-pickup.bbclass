@@ -61,10 +61,15 @@ python do_install () {
                     bb.note("to_path: %s" %to_path)
                     bb.note("from_path: %s" %from_path)
                     bb.note("src: %s" %src[src.rfind("/")+1:])
+
                     if "/" == pick['to']:
-                        find_cmd = "cd %s && find ./ -type f | sed \"s/\.\//%s/g\" >> %s && cd -" %(from_path[:from_path.rfind("/")],"\/",product_sdk_path + pickup_record)
+                        find_cmd = "cd %s && mkdir -p %s && find ./ -type f | sed \"s/\.\//%s/g\" >> %s && cd -" \
+                                    %(from_path[:from_path.rfind("/")], product_sdk_path, "\/", product_sdk_path + pickup_record)
+                        bb.note(find_cmd)
                     else:
-                        find_cmd = "cd %s && find ./ -type f | sed \"s/\.\//%s/g\" >> %s && cd -" %(from_path[:from_path.rfind("/")],"\/" + pick['to'].replace('/','\/'),product_sdk_path + pickup_record)
+                        find_cmd = "cd %s && mkdir -p %s && find ./ -type f | sed \"s/\.\//%s/g\" >> %s && cd -" \
+                                    %(from_path[:from_path.rfind("/")], product_sdk_path, "\/" + pick['to'].replace('/','\/'), product_sdk_path + pickup_record)
+                        bb.note(find_cmd)
                     subprocess.call(find_cmd,shell=True)
                     for f in glob.glob(from_path):
                         bb.note("f = %s" %f)
@@ -88,16 +93,16 @@ python do_install () {
     pickup_files(configfile_oss, sysrootdir, outputdir, fileslist)
 
     # move files_list to data dir
-    mv_cmd = "mv %s %s" %(outputdir + fileslist,outputdir + "/data/")
+    fileslist_path = outputdir + "/data/"
+    mv_cmd = "mkdir -p %s && mv %s %s" %(fileslist_path, outputdir + fileslist, fileslist_path)
+    bb.note(mv_cmd)
     subprocess.call(mv_cmd,shell=True)
 }
 
 # add a prefunction to reorganize directory structure
 do_reorganize_pkg_dir () {
-    if [ -d ${PKGDEST}/${PN}/${SDK_PN} ]; then
+    if ls ${PKGDEST}/${PN}/${SDK_PN}/* >/dev/null 2>&1; then
         mv ${PKGDEST}/${PN}/${SDK_PN}/* ${PKGDEST}/${PN}/
         rm -rf ${PKGDEST}/${PN}/${SDK_PN}
     fi
 }
-
-do_package_write_ipk[prefuncs] += "do_reorganize_pkg_dir"
