@@ -8,6 +8,20 @@ TOOLS_PATH ?= "NULL"
 README_PATH ?= "NULL"
 SETUP_PATH ?= "NULL"
 
+python __anonymous () {
+    package_type = d.getVar("IMAGE_PKGTYPE", True)
+    if package_type == "ipk":
+        bb.build.addtask('do_package_write_ipk', 'do_populate_sysroot', 'do_packagedata', d)
+        bb.build.addtask('do_generate_product_sdk', 'do_populate_sysroot', 'do_package_write_ipk', d)
+        d.appendVarFlag('do_package_write_ipk', 'prefuncs', ' do_reorganize_pkg_dir')
+    elif package_type == "deb":
+        bb.build.addtask('do_package_write_deb', 'do_populate_sysroot', 'do_packagedata', d)
+        bb.build.addtask('do_generate_product_sdk', 'do_populate_sysroot', 'do_package_write_deb', d)
+        d.appendVarFlag('do_package_write_deb', 'prefuncs', ' do_reorganize_pkg_dir')
+}
+
+addtask do_generate_product_sdk_setscene
+do_generate_product_sdk[postfuncs] += "organize_sdk_file"
 do_generate_product_sdk[sstate-inputdirs] = "${SSTATE_IN_DIR}"
 do_generate_product_sdk[sstate-outputdirs] = "${SSTATE_OUT_DIR}"
 do_generate_product_sdk[dirs] = "${SSTATE_IN_DIR} ${SSTATE_OUT_DIR} ${TMP_SSTATE_IN_DIR}"
@@ -84,8 +98,3 @@ organize_sdk_file () {
 python do_generate_product_sdk_setscene() {
     sstate_setscene(d)
 }
-
-do_generate_product_sdk[postfuncs] += "organize_sdk_file"
-addtask do_generate_product_sdk_setscene
-addtask do_package_write_ipk after do_packagedata before do_populate_sysroot
-addtask do_generate_product_sdk after do_package_write_ipk before do_populate_sysroot
