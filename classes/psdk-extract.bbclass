@@ -203,6 +203,7 @@ python do_unpack () {
 python do_install() {
     import os
     import subprocess
+    import shutil
 
     def locate_extract_dir(dir):
         if(len(os.listdir(dir)) == 1 ):
@@ -236,8 +237,15 @@ python do_install() {
     migrate_data_dir(d.getVar("D") + "/" + d.getVar("PN"))
 
     # remove N/A files
-    rm_cmd = "rm -rf %s" %d.getVar("FILES_SKIP")
-    subprocess.call(rm_cmd,shell=True)
+    directory = d.getVar("D") + "/" + d.getVar("PN")
+    for file in os.listdir(directory):
+        if file.endswith('.'+d.getVar("IMAGE_PKGTYPE")):
+            pkg_file = os.path.join(directory, file)
+            os.remove(pkg_file)
+            dir_name = os.path.splitext(pkg_file)[0]
+            bb.note(dir_name)
+            if os.path.isdir(dir_name):
+                shutil.rmtree(dir_name)
 }
 
 SYSROOT_DIRS = "/${DIRNAME}/"
