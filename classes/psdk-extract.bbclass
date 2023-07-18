@@ -237,6 +237,10 @@ python do_install() {
     migrate_data_dir(d.getVar("D") + "/" + d.getVar("PN"))
 
     # remove N/A files
+    rm_cmd = "rm -rf %s" %d.getVar("FILES_SKIP")
+    bb.note(rm_cmd)
+    subprocess.call(rm_cmd,shell=True)
+
     directory = d.getVar("D") + "/" + d.getVar("PN")
     for file in os.listdir(directory):
         if file.endswith('.'+d.getVar("IMAGE_PKGTYPE")):
