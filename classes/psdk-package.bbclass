@@ -7,6 +7,7 @@ TOOLCHAIN_PATH ?= "NULL"
 TOOLS_PATH ?= "NULL"
 README_PATH ?= "NULL"
 SETUP_PATH ?= "NULL"
+SETUP_SCRIPT_PATH ?= "NULL"
 
 python __anonymous () {
     package_type = d.getVar("IMAGE_PKGTYPE", True)
@@ -87,6 +88,13 @@ organize_sdk_file () {
         cp -r ${SETUP_PATH} ${SSTATE_IN_DIR}/${SDK_PN}/
     else
         bbwarn "No setup.sh script find in ${SETUP_PATH}, Please Note it!"
+    fi
+
+    # orgnanize runtime qirp setup.sh script
+    if ls ${SETUP_SCRIPT_PATH} >/dev/null 2>&1; then
+        cp -r ${SETUP_SCRIPT_PATH} ${SSTATE_IN_DIR}/${SDK_PN}/runtime/
+    else
+        bbwarn "No runtime qirp setup.sh script find in ${{SETUP_SCRIPT_PATH}, Please Note it!"
     fi
 
     # organize all files as finial sdk
