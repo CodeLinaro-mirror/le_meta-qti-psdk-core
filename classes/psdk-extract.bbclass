@@ -61,16 +61,21 @@ python do_fetch_extra () {
 
         return (version,hashsum)
 
+    # If you want to use a customized function sdk version,
+    # please change the version to "latest" in the config file
     def version_check(sdk_version, sdk_hashsum, config_sdk_version, config_sdk_hashsum):
         if config_sdk_version == "latest" or config_sdk_hashsum == "latest":
             bb.note("Use latest SDK, bypass the version check")
             return
 
+        # The hashsum is to ensure the uniqueness of the file during transmission or copying.
+        # Recompression will change the hashsum value, which is normal. So if your function sdk
+        # is regenerated from source code, please ignore this warning.
         if config_sdk_version == "":
             bb.warn("There are no version info in config file! Just check hashsum ")
             if sdk_hashsum != config_sdk_hashsum:
                 bb.warn("real sdk hash is %s, hash in config is %s" %(sdk_hashsum,config_sdk_hashsum))
-                bb.fatal("Version or hashsum MISMATCHES, please check")
+                bb.warn("Version or hashsum MISMATCHES, please check")
             else:
                 bb.note("SDK hash matches with the info in config file")
                 return
@@ -81,7 +86,7 @@ python do_fetch_extra () {
         else:
             bb.warn("real sdk version is %s, version in config is %s " %(sdk_version,config_sdk_version))
             bb.warn("real sdk hash is %s, hash in config is %s " %(sdk_hashsum,config_sdk_hashsum))
-            bb.fatal("Version or hashsum MISMATCHES, please check")
+            bb.warn("Version or hashsum MISMATCHES, please check")
 
     sdk_version, sdk_hashsum = get_sdk_info(d.getVar("SDKSPATH"))
     config_sdk_version, config_sdk_hashsum = get_config_sdk_info(d.getVar("CONFIGFILE"))
@@ -237,6 +242,10 @@ python do_install() {
     migrate_data_dir(d.getVar("D") + "/" + d.getVar("PN"))
 
     # remove N/A files
+    rm_cmd = "rm -rf %s" %d.getVar("FILES_SKIP")
+    bb.note(rm_cmd)
+    subprocess.call(rm_cmd,shell=True)
+
     directory = d.getVar("D") + "/" + d.getVar("PN")
     for file in os.listdir(directory):
         if file.endswith('.'+d.getVar("IMAGE_PKGTYPE")):
