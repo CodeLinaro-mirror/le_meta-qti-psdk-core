@@ -10,11 +10,11 @@ python do_fetch_extra () {
 
     def get_sdk_info(sdk):
         # Get SDK absolute path
+        if glob.glob(sdk) == []:
+            bb.fatal("Fail to get the sdk from %s, please check the location!" %sdk)
+            return
         sdk_matches = glob.glob(sdk)[0]
         sdk_path = Path(sdk_matches)
-        if not sdk_path.exists():
-            bb.fatal("Fail to get the %s" %sdk_path)
-            return
         cp_cmd = "cp -r %s %s/" %(sdk_path,d.getVar("B"))
         bb.note("Get SDK from %s" %sdk_path)
         subprocess.call(cp_cmd,shell=True)
