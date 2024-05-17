@@ -223,10 +223,13 @@ python do_install() {
     import shutil
 
     def locate_extract_dir(dir):
-        if(len(os.listdir(dir)) == 1 ):
-            bb.note(dir + "/" + os.listdir(dir)[0])
-            d.setVar("COPYDIR", dir + "/" + os.listdir(dir)[0])
+        entries = os.listdir(dir)
+        if len(entries) == 1 or (len(entries) == 2 and 'local' in entries):
+            entry_to_use = entries[0] if entries[0] != 'local' else entries[1]
+            bb.note(dir + "/" + entry_to_use)
+            d.setVar("COPYDIR", dir + "/" + entry_to_use)
             # d.setVar("DIRNAME", os.listdir(dir)[0])
+            return
         else:
             for entry in os.listdir(dir):
                 path = os.path.join(dir, entry)
@@ -234,18 +237,13 @@ python do_install() {
                     locate_extract_dir(path)
 
     def migrate_data_dir(dir):
-        data_dir_list = ""
         for dirpath, dirnames, filenames in os.walk(dir):
             if "data" in dirnames:  # if include data dir
-                data_dir = os.path.join(dirpath, "data")
-                data_dir += "/*"
-                data_dir_list += data_dir + " "
-        if data_dir_list:
-            copy_cmd = "cp -r %s %s" %(data_dir_list,d.getVar("D") + "/" + d.getVar("PN"))
-            bb.note(copy_cmd)
-            subprocess.call(copy_cmd,shell=True)
-        else:
-            bb.note("do_install: There has no data dir after unpacked")
+                data_dir = os.path.join(dirpath, "data") + "/*"
+                # data_dir += "/*"
+                copy_cmd = "cp -r %s %s" %(data_dir,d.getVar("D") + "/" + d.getVar("PN"))
+                bb.note(copy_cmd)
+                subprocess.call(copy_cmd,shell=True)
 
     locate_extract_dir(d.getVar('S'))
     copy_cmd = "cp -r %s %s" %(d.getVar("COPYDIR"),d.getVar("D") + "/" + d.getVar("PN"))
